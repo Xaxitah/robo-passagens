@@ -78,6 +78,20 @@ class TesteRobo(unittest.TestCase):
                        "Visto em 05/01 às 02h07", "por pessoa ou só da ida", "https://google/x?a=1&amp;b=2"):
             self.assertIn(trecho, alertas[0])
 
+    def test_toda_mensagem_de_preco_diz_onde_e_leva_ao_painel(self):
+        self.rodar("00:07")
+        self.leitor.preco = 15900
+        self.rodar("02:07")
+        self.rodar("06:03")
+        inicio, alerta, resumo = self.tg.enviadas
+        for mensagem in (inicio, alerta, resumo):
+            for trecho in ("Campo Grande → Frankfurt", "Vai 14/07, volta 28/07", "Companhias: ",
+                           'href="https://google/x?a=1&amp;b=2"',
+                           "Página de monitoramento:\nhttps://xaxitah.github.io/robo-passagens/"):
+                self.assertIn(trecho, mensagem)
+        self.assertIn("Melhor preço: R$ 15.900 para os dois", resumo)
+        self.assertLess(resumo.index("Melhor preço"), resumo.index("Hannover:"))
+
     def test_alerta_avisa_troca_de_aeroporto(self):
         self.rodar("00:07")
         original = self.leitor.buscar

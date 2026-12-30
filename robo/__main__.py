@@ -108,7 +108,7 @@ def rodar(agora: datetime, pasta: Path, leitor, telegram, chave: str, espera: in
             certo = regras.leu_algo(leitura)
             achado, preco = regras.boa_opcao(leitura, estado["menor"]), regras.menor_da(leitura)
             if estado["menor"] is None and preco is not None:
-                avisar(regras.texto_inicio(preco))
+                avisar(regras.texto_inicio(leitura))
             if achado:
                 leitura["alerta"] = True
                 avisar(regras.texto_alerta(achado["par"], achado["voo"], leitura["quando"]))

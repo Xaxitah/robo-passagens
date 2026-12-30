@@ -45,27 +45,42 @@ def _outros_sites(par: dict, aeroporto: str) -> list:
             for nome, molde in config.OUTROS_SITES.items()]
 
 
+def _onde(par: dict, voo: dict) -> list:
+    """Para onde é o preço, em que datas e com quem."""
+    return [f"Campo Grande → {config.AEROPORTOS[voo['aeroporto']]}",
+            f"Vai {_dia(par['ida'])}, volta {_dia(par['volta'])}",
+            f"Companhias: {escape(', '.join(voo['companhias']))}"]
+
+
+def _painel() -> str:
+    return f"📊 Página de monitoramento:\n{config.PAINEL}"
+
+
+def _ver_no_google(par: dict) -> list:
+    return [_link("Ver este preço no Google Voos", par["link"])] if par["link"] else []
+
+
 def texto_alerta(par: dict, voo: dict, quando: str) -> str:
     visto = datetime.fromisoformat(quando).astimezone(config.FUSO)
     linhas = [f"✈️ <b>Boa opção: {reais(voo['preco'])} para os dois</b>",
-              f"Campo Grande → {config.AEROPORTOS[voo['aeroporto']]}",
-              f"Vai {_dia(par['ida'])}, volta {_dia(par['volta'])}",
+              *_onde(par, voo),
               f"É o menor preço que já vi. Visto em {visto:%d/%m às %Hh%M}."]
     for chega, sai in voo["troca_aeroporto"]:
         linhas.append(f"⚠️ Atenção, troca de aeroporto: chega em {config.APELIDOS.get(chega, chega)} "
                       f"e sai de {config.APELIDOS.get(sai, sai)}.")
     links = ([_link("Google Voos", par["link"])] if par["link"] else []) + _outros_sites(par, voo["aeroporto"])
-    return "\n".join(linhas + ["", "Ver em: " + " · ".join(links), 
+    return "\n".join(linhas + ["", "Ver em: " + " · ".join(links),
                               "Nos outros sites o preço pode aparecer por pessoa ou só da ida: confira o total dos dois.",
-                              _link("Todos os preços", config.PAINEL)])
+                              "", _painel()])
 
 
-def texto_inicio(preco: int) -> str:
-    return (f"✅ Tudo certo! O robô começou a vigiar as passagens.\n"
-            f"O menor preço agora é {reais(preco)} para os dois.\n"
-            f"Aviso quando aparecer um preço menor, até {reais(config.LIMITE)}. "
-            f"Todo dia, por volta das 6h, mando um resumo.\n"
-            f"Para parar, mande /parar. Para voltar, /ligar.\n{_link('Ver todos os preços', config.PAINEL)}")
+def texto_inicio(leitura: dict) -> str:
+    preco, par, voo = _mais_barato(leitura)
+    return "\n".join(["✅ Tudo certo! O robô começou a vigiar as passagens.", "",
+                      f"💰 <b>Melhor preço agora: {reais(preco)} para os dois</b>", *_onde(par, voo), *_ver_no_google(par), "",
+                      f"Aviso quando aparecer um preço menor, até {reais(config.LIMITE)}. "
+                      "Todo dia, por volta das 6h, mando um resumo.",
+                      "Para parar, mande /parar. Para voltar, /ligar.", "", _painel()])
 
 
 def _horarios_esperados(leituras: list, agora: datetime, desde) -> list:
@@ -105,7 +120,11 @@ def texto_resumo(leituras: list, agora: datetime, desde=None) -> str:
         linhas.append("Acabaram as buscas grátis do mês. Volto a olhar quando elas forem renovadas.")
     elif any("erro" in p for l in feitas.values() for p in l["pares"]):
         linhas.append("Em alguma leitura não consegui ver todos os preços.")
-    linhas.append("")
+    melhores = [(*achado, l["quando"]) for l in feitas.values() if (achado := _mais_barato(l))]
+    if melhores:
+        preco, par, voo, _ = min(melhores, key=lambda m: m[0])
+        linhas += ["", f"💰 <b>Melhor preço: {reais(preco)} para os dois</b>", *_onde(par, voo), *_ver_no_google(par)]
+    linhas += ["", "Menor preço por cidade:"]
     for codigo, cidade in config.AEROPORTOS.items():
         achados = [(v["preco"], l["quando"]) for l in feitas.values() for p in l["pares"]
                    for v in p.get("voos", []) if v["aeroporto"] == codigo]
@@ -117,7 +136,7 @@ def texto_resumo(leituras: list, agora: datetime, desde=None) -> str:
     if feitas:
         linhas += ["", "Teve boa opção: veja a mensagem que mandei." if any(l.get("alerta") for l in feitas.values())
                    else "Nenhuma boa opção nova."]
-    return "\n".join(linhas + ["", _link("Ver tudo", config.PAINEL)])
+    return "\n".join(linhas + ["", _painel()])
 
 
 def teste_devido(leituras: list, agora: datetime, estado: dict) -> bool:
