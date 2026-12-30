@@ -19,3 +19,10 @@ HORARIO_COMPLETO = 5
 HORA_RESUMO = 6
 FIM_RESUMO = 12
 DIAS_TESTE = 28
+
+PAINEL = "https://xaxitah.github.io/robo-passagens/"
+OUTROS_SITES = {
+    "Skyscanner": "https://www.skyscanner.com.br/transporte/passagens-aereas/{de_min}/{para_min}/{ida_curta}/{volta_curta}/?adultsv2=2&cabinclass=economy",
+    "Decolar": "https://www.decolar.com/shop/flights/results/roundtrip/{de}/{para}/{ida}/{volta}/2/0/0",
+    "Kayak": "https://www.kayak.com.br/flights/{de}-{para}/{ida}/{volta}/2adults",
+}
