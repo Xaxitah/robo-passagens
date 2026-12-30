@@ -1,0 +1,21 @@
+"""Tudo o que se ajusta no robô fica aqui."""
+from zoneinfo import ZoneInfo
+
+FUSO = ZoneInfo("America/Campo_Grande")
+ORIGEM = "CGR"
+AEROPORTOS = {"FRA": "Frankfurt", "HAJ": "Hannover", "HAM": "Hamburgo", "BER": "Berlim"}
+ADULTOS = 2
+DURACAO_MAXIMA_MIN = 1560
+LIMITE = 17000
+SENTINELA = ("2027-07-14", "2027-07-28")
+COMPLETA = [
+    SENTINELA,
+    ("2027-07-14", "2027-07-27"),
+    ("2027-07-14", "2027-07-29"),
+    ("2027-07-13", "2027-07-28"),
+]
+HORARIOS = (0, 2, 5, 12, 18)
+HORARIO_COMPLETO = 5
+HORA_RESUMO = 6
+FIM_RESUMO = 12
+DIAS_TESTE = 28

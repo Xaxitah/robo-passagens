@@ -1,0 +1,261 @@
+{
+ "search_metadata": {
+  "google_flights_url": "https://www.google.com/travel/flights?exemplo"
+ },
+ "other_flights": [
+  {
+   "price": 16012,
+   "total_duration": 1525,
+   "layovers": [
+    {
+     "id": "BSB"
+    },
+    {
+     "id": "LIS"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "LATAM",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 05:05"
+     },
+     "arrival_airport": {
+      "id": "BSB",
+      "time": "2027-07-14 07:40"
+     }
+    },
+    {
+     "airline": "Tap Air Portugal",
+     "departure_airport": {
+      "id": "BSB",
+      "time": "2027-07-14 17:20"
+     },
+     "arrival_airport": {
+      "id": "LIS",
+      "time": "2027-07-15 06:30"
+     }
+    },
+    {
+     "airline": "Tap Air Portugal",
+     "departure_airport": {
+      "id": "LIS",
+      "time": "2027-07-15 08:20"
+     },
+     "arrival_airport": {
+      "id": "FRA",
+      "time": "2027-07-15 12:30"
+     }
+    }
+   ]
+  },
+  {
+   "price": 16722,
+   "total_duration": 1405,
+   "layovers": [
+    {
+     "id": "CGH"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "LATAM",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 05:15"
+     },
+     "arrival_airport": {
+      "id": "CGH",
+      "time": "2027-07-14 07:55"
+     }
+    },
+    {
+     "airline": "Lufthansa",
+     "departure_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 18:10"
+     },
+     "arrival_airport": {
+      "id": "FRA",
+      "time": "2027-07-15 10:40"
+     }
+    }
+   ]
+  },
+  {
+   "price": 17031,
+   "total_duration": 1545,
+   "layovers": [
+    {
+     "id": "GRU"
+    },
+    {
+     "id": "FRA"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "Gol",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 10:10"
+     },
+     "arrival_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 12:55"
+     }
+    },
+    {
+     "airline": "Lufthansa",
+     "departure_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 18:10"
+     },
+     "arrival_airport": {
+      "id": "FRA",
+      "time": "2027-07-15 10:40"
+     }
+    },
+    {
+     "airline": "Lufthansa",
+     "departure_airport": {
+      "id": "FRA",
+      "time": "2027-07-15 16:45"
+     },
+     "arrival_airport": {
+      "id": "BER",
+      "time": "2027-07-15 17:55"
+     }
+    }
+   ]
+  },
+  {
+   "price": 17095,
+   "total_duration": 1505,
+   "layovers": [
+    {
+     "id": "GRU"
+    },
+    {
+     "id": "ZRH"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "Gol",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 10:10"
+     },
+     "arrival_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 12:55"
+     }
+    },
+    {
+     "airline": "SWISS",
+     "departure_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 18:20"
+     },
+     "arrival_airport": {
+      "id": "ZRH",
+      "time": "2027-07-15 10:40"
+     }
+    },
+    {
+     "airline": "Eurowings",
+     "departure_airport": {
+      "id": "ZRH",
+      "time": "2027-07-15 15:50"
+     },
+     "arrival_airport": {
+      "id": "HAM",
+      "time": "2027-07-15 17:15"
+     }
+    }
+   ]
+  },
+  {
+   "price": 17107,
+   "total_duration": 1455,
+   "layovers": [
+    {
+     "id": "GRU"
+    },
+    {
+     "id": "MUC"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "Gol",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 10:10"
+     },
+     "arrival_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 12:55"
+     }
+    },
+    {
+     "airline": "Lufthansa",
+     "departure_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 20:50"
+     },
+     "arrival_airport": {
+      "id": "MUC",
+      "time": "2027-07-15 13:20"
+     }
+    },
+    {
+     "airline": "Lufthansa",
+     "departure_airport": {
+      "id": "MUC",
+      "time": "2027-07-15 15:15"
+     },
+     "arrival_airport": {
+      "id": "HAJ",
+      "time": "2027-07-15 16:25"
+     }
+    }
+   ]
+  },
+  {
+   "price": 21110,
+   "total_duration": 955,
+   "layovers": [
+    {
+     "id": "GRU"
+    }
+   ],
+   "flights": [
+    {
+     "airline": "LATAM",
+     "departure_airport": {
+      "id": "CGR",
+      "time": "2027-07-14 18:30"
+     },
+     "arrival_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 21:25"
+     }
+    },
+    {
+     "airline": "LATAM",
+     "departure_airport": {
+      "id": "GRU",
+      "time": "2027-07-14 23:45"
+     },
+     "arrival_airport": {
+      "id": "FRA",
+      "time": "2027-07-15 16:25"
+     }
+    }
+   ]
+  }
+ ]
+}
