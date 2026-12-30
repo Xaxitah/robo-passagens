@@ -51,8 +51,9 @@ def texto_alerta(par: dict, voo: dict, quando: str) -> str:
               f"Campo Grande → {config.AEROPORTOS[voo['aeroporto']]}",
               f"Vai {_dia(par['ida'])}, volta {_dia(par['volta'])}",
               f"É o menor preço que já vi. Visto em {visto:%d/%m às %Hh%M}."]
-    if voo["troca_aeroporto"]:
-        linhas.append("⚠️ Atenção: este voo tem troca de aeroporto no caminho.")
+    for chega, sai in voo["troca_aeroporto"]:
+        linhas.append(f"⚠️ Atenção, troca de aeroporto: chega em {config.APELIDOS.get(chega, chega)} "
+                      f"e sai de {config.APELIDOS.get(sai, sai)}.")
     links = ([_link("Google Voos", par["link"])] if par["link"] else []) + _outros_sites(par, voo["aeroporto"])
     return "\n".join(linhas + ["", "Ver em: " + " · ".join(links), 
                               "Nos outros sites o preço pode aparecer por pessoa ou só da ida: confira o total dos dois.",
@@ -67,33 +68,56 @@ def texto_inicio(preco: int) -> str:
             f"Para parar, mande /parar. Para voltar, /ligar.\n{_link('Ver todos os preços', config.PAINEL)}")
 
 
-def _horarios_esperados(leituras: list, agora: datetime) -> list:
-    """Os horários das últimas 24 horas, sem cobrar o que veio antes da primeira leitura."""
+def _horarios_esperados(leituras: list, agora: datetime, desde) -> list:
+    """Os horários das últimas 24 horas, sem cobrar o que veio antes da primeira leitura ou do /ligar."""
     if not leituras:
         return []
     primeira = (dia_de(leituras[0]), leituras[0]["horario"])
+    if desde:
+        ligado = datetime.fromisoformat(desde)
+        primeira = max(primeira, (ligado.date(), ligado.hour))
     todos = [(d.date(), h) for d in (agora - timedelta(days=1), agora) for h in config.HORARIOS
              if agora - timedelta(days=1) < d.replace(hour=h, minute=0, second=0, microsecond=0) <= agora]
     return [e for e in todos if e >= primeira]
 
 
-def texto_resumo(leituras: list, agora: datetime) -> str:
-    esperados = _horarios_esperados(leituras, agora)
+def _horas(horarios: list) -> str:
+    textos = [f"{h}h" for h in horarios]
+    return " e ".join([", ".join(textos[:-1]), textos[-1]] if len(textos) > 1 else textos)
+
+
+def leu_algo(leitura: dict) -> bool:
+    return any("voos" in p for p in leitura["pares"])
+
+
+def texto_resumo(leituras: list, agora: datetime, desde=None) -> str:
+    esperados = _horarios_esperados(leituras, agora, desde)
     recentes = {(dia_de(l), l["horario"]): l for l in leituras if (dia_de(l), l["horario"]) in esperados}
+    feitas = {e: l for e, l in recentes.items() if leu_algo(l)}
     linhas = ["☀️ <b>Resumo das 6h</b>",
-              f"Fiz {len(recentes)} de {len(esperados)} leituras nas últimas 24 horas."]
+              f"Fiz {len(feitas)} de {len(esperados)} leituras nas últimas 24 horas."]
     linhas += [f"Faltou a leitura das {h}h." for d, h in esperados if (d, h) not in recentes]
-    linhas.append("")
-    pares = [p for l in recentes.values() for p in l["pares"]]
-    for codigo, cidade in config.AEROPORTOS.items():
-        precos = [v["preco"] for p in pares for v in p.get("voos", []) if v["aeroporto"] == codigo]
-        linhas.append(f"{cidade}: {reais(min(precos)) if precos else 'não encontrei voo'}")
-    linhas.append("")
-    if any("erro" in p for p in pares):
+    falhas = [e[1] for e in esperados if e in recentes and e not in feitas]
+    if falhas:
+        linhas.append(f"Tentei, mas às {_horas(falhas)} não consegui ver os preços.")
+    erros = [p["erro"] for l in recentes.values() for p in l["pares"] if "erro" in p]
+    if config.SEM_SALDO in erros:
+        linhas.append("Acabaram as buscas grátis do mês. Volto a olhar quando elas forem renovadas.")
+    elif any("erro" in p for l in feitas.values() for p in l["pares"]):
         linhas.append("Em alguma leitura não consegui ver todos os preços.")
-    linhas.append("Teve boa opção: veja a mensagem que mandei." if any(l.get("alerta") for l in recentes.values())
-                  else "Nenhuma boa opção nova.")
-    return "\n".join(linhas + [_link("Ver tudo", config.PAINEL)])
+    linhas.append("")
+    for codigo, cidade in config.AEROPORTOS.items():
+        achados = [(v["preco"], l["quando"]) for l in feitas.values() for p in l["pares"]
+                   for v in p.get("voos", []) if v["aeroporto"] == codigo]
+        if achados:
+            preco, quando = min(achados)
+            linhas.append(f"{cidade}: {reais(preco)} (visto às {datetime.fromisoformat(quando).astimezone(config.FUSO):%Hh%M})")
+        else:
+            linhas.append(f"{cidade}: {'não encontrei voo' if feitas else 'não consegui ver'}")
+    if feitas:
+        linhas += ["", "Teve boa opção: veja a mensagem que mandei." if any(l.get("alerta") for l in feitas.values())
+                   else "Nenhuma boa opção nova."]
+    return "\n".join(linhas + ["", _link("Ver tudo", config.PAINEL)])
 
 
 def teste_devido(leituras: list, agora: datetime, estado: dict) -> bool:

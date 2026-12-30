@@ -17,6 +17,7 @@ const OUTROS_SITES = {
   Kayak: (p, a) => `https://www.kayak.com.br/flights/CGR-${a}/${p.ida}/${p.volta}/2adults`,
 };
 
+const apelido = c => (CIDADES[c] || c).replace(/^.*\((.*)\)$/, "$1");
 const reais = n => "R$\u00a0" + Math.round(n).toLocaleString("pt-BR");
 const ddmm = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const ddmmaaaa = d => `${ddmm(d)}/${d.slice(0, 4)}`;
@@ -46,6 +47,8 @@ function aviao() {
 
 let leituras = [], teste = "", dia, atual, filtro = "";
 
+const carimbo = l => el("p", { class: "atualizado" }, `Atualizado em ${ddmmaaaa(diaDe(l))} ${horaDe(l)}`);
+
 function escolherDia(d, foco) {
   dia = d;
   atual = leituras.filter(l => diaDe(l) === d).at(-1);
@@ -54,8 +57,7 @@ function escolherDia(d, foco) {
 
 function secaoDias() {
   const dias = [...new Set(leituras.map(diaDe))].reverse(), vista = dias.slice(0, DIAS_A_VISTA);
-  if (!vista.includes(dia)) vista[vista.length - 1] = dia;
-  return el("section", { "aria-labelledby": "t-dia" }, el("h2", { id: "t-dia" }, "1. Escolha o dia"), el("p", { class: "miudo" }, "Embaixo de cada dia está o menor preço que o robô viu."),
+  return el("section", { "aria-labelledby": "t-dia" }, el("h2", { id: "t-dia" }, "1. Escolha o dia"), carimbo(leituras.at(-1)), el("p", { class: "miudo" }, "Embaixo de cada dia está o menor preço que o robô viu."),
     el("div", { class: "opcoes" },
       ...vista.map(d => {
         const menor = menorDe(leituras.filter(l => diaDe(l) === d));
@@ -63,17 +65,14 @@ function secaoDias() {
           `${nomeDoDia(d)} ${ddmm(d)}`, el("small", {}, menor ? reais(menor) : "sem preço"));
       }),
       dias.length > DIAS_A_VISTA && el("label", { class: "outro" }, "Outro dia",
-        el("input", { type: "date", id: "outro-dia", min: dias.at(-1), max: dias[0], value: dia,
-          onchange: e => {
-            const pedido = e.target.value;
-            if (!pedido) return;
-            escolherDia(dias.find(d => d <= pedido) || dias.at(-1), "outro-dia");
-          } }))));
+        el("select", { id: "outro-dia", onchange: e => { if (e.target.value) escolherDia(e.target.value, "outro-dia"); } },
+          el("option", { value: "" }, "Escolher na lista"),
+          ...dias.slice(DIAS_A_VISTA).map(d => el("option", { value: d, selected: d === dia }, `${semana(d, "long")}, ${ddmmaaaa(d)}`))))));
 }
 
 function secaoHoras() {
   const doDia = leituras.filter(l => diaDe(l) === dia);
-  return el("section", { "aria-labelledby": "t-hora" }, el("h2", { id: "t-hora" }, "2. Escolha a hora"),
+  return el("section", { "aria-labelledby": "t-hora" }, el("h2", { id: "t-hora" }, "2. Escolha a hora"), carimbo(doDia.at(-1)),
     el("div", { class: "opcoes horas" }, ...HORARIOS.map(h => {
       const l = doDia.find(x => x.horario === h), menor = l && menorDe([l]);
       return el("button", { id: "hora-" + h, disabled: !l, "aria-pressed": l ? String(l === atual) : null,
@@ -104,7 +103,7 @@ function bilhete({ par, voo }, melhor) {
       el("span", { class: "selo " + classe }, melhor ? "Melhor opção" : dentro ? "Dentro do limite" : "Acima do limite"),
       el("div", { class: "rota" }, el("span", { class: "cidade" }, "Campo Grande"), aviao(), el("span", { class: "cidade" }, AEROPORTOS[voo.aeroporto] || voo.aeroporto)),
       el("p", { class: "datas" }, "Vai ", el("b", {}, ddmm(par.ida)), ", volta ", el("b", {}, ddmm(par.volta))),
-      voo.troca_aeroporto && el("p", { class: "troca" }, "Atenção: troca de aeroporto no caminho")),
+      ...voo.troca_aeroporto.map(([chega, sai]) => el("p", { class: "troca" }, `Atenção, troca de aeroporto: chega em ${apelido(chega)} e sai de ${apelido(sai)}`))),
     el("div", { class: "canhoto" }, el("div", {}, el("span", {}, "Para os dois"), el("p", { class: "valor" }, reais(voo.preco))),
       google && site("Ver no Google Voos", google, "principal")),
     el("div", { class: "detalhe" }, el("details", {}, el("summary", {}, "Horários da ida e outros sites"),
@@ -116,17 +115,19 @@ function bilhete({ par, voo }, melhor) {
 
 function secaoBilhetes() {
   const todos = bilhetesDe(atual), visiveis = todos.filter(b => !filtro || b.voo.aeroporto === filtro);
-  const comErro = atual.pares.filter(p => p.erro), completa = leituras.filter(l => l.horario === 5).at(-1);
+  const comErro = atual.pares.filter(p => p.erro), completa = leituras.filter(l => l.horario === 5 && l.pares.some(p => p.voos)).at(-1);
   const lidos = atual.pares.length - comErro.length;
   const semVoo = Object.keys(AEROPORTOS).filter(a => (!filtro || a === filtro) && !todos.some(b => b.voo.aeroporto === a));
   const s = el("section", { "aria-labelledby": "t-bilhetes" },
     el("h2", { id: "t-bilhetes" }, `3. Veja os preços de ${semana(dia, "long")}, ${ddmm(dia)}, às ${atual.horario}h`),
-    el("p", { class: "atualizado" }, `Atualizado em ${ddmmaaaa(dia)} ${horaDe(atual)}`),
+    carimbo(atual),
     el("div", { class: "opcoes filtro", role: "group", "aria-label": "Aeroporto de chegada" },
       ...[["", "Todos"], ...Object.entries(AEROPORTOS)].map(([c, n]) =>
         el("button", { id: "filtro-" + c, "aria-pressed": String(c === filtro), onclick: () => { filtro = c; desenhar("filtro-" + c); } }, n))));
   if (!lidos) {
-    s.append(el("p", { class: "recado" }, "Não consegui ver os preços nesta hora. Escolha outra hora ou outro dia."));
+    s.append(el("p", { class: "recado" }, comErro.some(p => p.erro.startsWith("acabaram"))
+      ? "Acabaram as buscas grátis do mês. O robô volta a olhar quando elas forem renovadas."
+      : "Não consegui ver os preços nesta hora. Escolha outra hora ou outro dia."));
     return s;
   }
   if (atual.pares.length === 1)

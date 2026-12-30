@@ -5,8 +5,8 @@ from pathlib import Path
 
 
 def estado_inicial() -> dict:
-    return {"parado": False, "menor": None, "ultimo_comando": 0, "fila": [],
-            "resumo_em": None, "teste_enviado": False}
+    return {"parado": False, "menor": None, "recados_lidos": [], "fila": [],
+            "resumo_em": None, "teste_enviado": False, "saldo_falhou": None, "ligado_desde": None, "mes": None}
 
 
 def _ler(arquivo: Path, padrao):

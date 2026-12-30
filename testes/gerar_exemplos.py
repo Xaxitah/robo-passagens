@@ -22,7 +22,7 @@ def leitura(quando, horario, soma=0, aeroportos=BASE, voo=None):
         {"ida": i, "volta": v, "link": GOOGLE, "voos": [
             {"aeroporto": a, "preco": BASE[a][0] + soma + n * 230, "saida": f"{i} {BASE[a][1]}",
              "chegada": f"{dia_seguinte[i]} {BASE[a][2]}", "duracao_min": BASE[a][3], "escalas": BASE[a][4],
-             "companhias": BASE[a][5], "troca_aeroporto": a == "HAM" and n == 1, **(voo or {})} for a in aeroportos]}
+             "companhias": BASE[a][5], "troca_aeroporto": [["CGH", "GRU"]] if a == "HAM" and n == 1 else [], **(voo or {})} for a in aeroportos]}
         for n, (i, v) in enumerate(pares)]}
 
 
@@ -40,7 +40,7 @@ def casos(agora):
     erro = lambda q, h: {"quando": q.isoformat(), "horario": h, "pares": [{"ida": i, "volta": v, "erro": "não consegui ver"} for i, v in config.COMPLETA]}
     extremo = serie(60, agora)
     extremo[-1] = leitura(agora, extremo[-1]["horario"], 0, ["FRA", "HAM"], {
-        "preco": 123456, "troca_aeroporto": True, "escalas": ["CGH", "XYZ"], "chegada": "2027-07-16 00:05",
+        "preco": 123456, "troca_aeroporto": [["CGH", "GRU"]], "escalas": ["CGH", "XYZ"], "chegada": "2027-07-16 00:05",
         "companhias": ["Azul Linhas Aéreas Brasileiras", "Lufthansa CityLine operado por Air Dolomiti", "TAP Air Portugal"]})
     extremo[-1]["pares"].append({"ida": "2027-07-13", "volta": "2027-07-28", "erro": "não consegui ver"})
     return {"exemplo": serie(8, agora), "vazio": [], "extremo": extremo,

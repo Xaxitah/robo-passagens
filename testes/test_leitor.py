@@ -21,7 +21,7 @@ class TesteLeitor(unittest.TestCase):
 
     def test_troca_de_aeroporto(self):
         voos = interpretar(RESPOSTA, *PAR)
-        self.assertEqual([v.preco for v in voos if v.troca_aeroporto], [16722])
+        self.assertEqual([(v.preco, v.troca_aeroporto) for v in voos if v.troca_aeroporto], [(16722, (("CGH", "GRU"),))])
 
     def test_voo_sem_preco_e_resposta_vazia(self):
         self.assertEqual(interpretar({"other_flights": [{"flights": []}]}, *PAR), [])
@@ -56,6 +56,11 @@ class TesteLeitor(unittest.TestCase):
             with self.assertRaises(ErroBusca) as e:
                 buscar("SEGREDO", *PAR)
         self.assertNotIn("SEGREDO", str(e.exception))
+
+    def test_resposta_torta_vira_erro_de_busca(self):
+        for torta in ({"other_flights": [None]}, {"other_flights": "x"}, {"search_metadata": "x"}):
+            with self.subTest(torta=torta), patch.object(leitor, "_pedir", return_value=torta):
+                self.assertRaises(ErroBusca, buscar, "K", *PAR)
 
     def test_saldo(self):
         with patch.object(leitor, "_pedir", return_value={"total_searches_left": 249}):

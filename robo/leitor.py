@@ -28,7 +28,7 @@ class Voo:
     duracao_min: int
     escalas: tuple
     companhias: tuple
-    troca_aeroporto: bool
+    troca_aeroporto: tuple  # pares (chega em, sai de)
 
 
 def _pedir(caminho: str, parametros: dict, chave: str) -> dict:
@@ -60,8 +60,9 @@ def interpretar(resposta: dict, ida: str, volta: str) -> list:
                 duracao_min=int(item.get("total_duration") or 0),
                 escalas=tuple(e["id"] for e in item.get("layovers") or []),
                 companhias=tuple(dict.fromkeys(t["airline"] for t in trechos)),
-                troca_aeroporto=any(a["arrival_airport"]["id"] != b["departure_airport"]["id"]
-                                    for a, b in zip(trechos, trechos[1:])),
+                troca_aeroporto=tuple((a["arrival_airport"]["id"], b["departure_airport"]["id"])
+                                      for a, b in zip(trechos, trechos[1:])
+                                      if a["arrival_airport"]["id"] != b["departure_airport"]["id"]),
             ))
         except (KeyError, TypeError):
             continue
@@ -80,8 +81,11 @@ def buscar(chave: str, ida: str, volta: str) -> tuple:
     erro = resposta.get("error")
     if erro and "returned any results" not in str(erro):
         raise ErroBusca("o serviço de preços recusou a busca")
-    link = (resposta.get("search_metadata") or {}).get("google_flights_url") or ""
-    return interpretar(resposta, ida, volta), link
+    try:
+        link = (resposta.get("search_metadata") or {}).get("google_flights_url") or ""
+        return interpretar(resposta, ida, volta), link
+    except Exception as e:
+        raise ErroBusca(f"não entendi a resposta do serviço de preços ({type(e).__name__})") from None
 
 
 def saldo(chave: str) -> int:

@@ -11,7 +11,7 @@ def h(hora, dia=HOJE):
 
 def voo(preco, aeroporto="FRA", **extra):
     return {"aeroporto": aeroporto, "preco": preco, "saida": "2027-07-14 05:05", "chegada": "2027-07-15 12:30",
-            "duracao_min": 1525, "escalas": ["BSB", "LIS"], "companhias": ["LATAM"], "troca_aeroporto": False, **extra}
+            "duracao_min": 1525, "escalas": ["BSB", "LIS"], "companhias": ["LATAM"], "troca_aeroporto": [], **extra}
 
 
 def par(preco, ida="2027-07-14", volta="2027-07-28", **extra):
