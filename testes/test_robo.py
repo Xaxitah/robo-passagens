@@ -73,7 +73,7 @@ class TesteRobo(unittest.TestCase):
         alertas = [m for m in self.tg.enviadas if "Boa opção" in m]
         self.assertEqual((len(alertas), len(self.leitor.buscas), self.estado["menor"]), (1, 2, 15900))
         for trecho in ("R$ 15.900 para os dois", "Campo Grande → Frankfurt", "Vai 14/07, volta 28/07",
-                       "Visto em 05/01 às 02h07", "https://google/x?a=1&amp;b=2"):
+                       "Visto em 05/01 às 02h07", "por pessoa ou só da ida", "https://google/x?a=1&amp;b=2"):
             self.assertIn(trecho, alertas[0])
 
     def test_alerta_avisa_troca_de_aeroporto(self):

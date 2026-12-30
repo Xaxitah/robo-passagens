@@ -54,7 +54,9 @@ def texto_alerta(par: dict, voo: dict, quando: str) -> str:
     if voo["troca_aeroporto"]:
         linhas.append("⚠️ Atenção: este voo tem troca de aeroporto no caminho.")
     links = ([_link("Google Voos", par["link"])] if par["link"] else []) + _outros_sites(par, voo["aeroporto"])
-    return "\n".join(linhas + ["", "Ver em: " + " · ".join(links), _link("Todos os preços", config.PAINEL)])
+    return "\n".join(linhas + ["", "Ver em: " + " · ".join(links), 
+                              "Nos outros sites o preço pode aparecer por pessoa ou só da ida: confira o total dos dois.",
+                              _link("Todos os preços", config.PAINEL)])
 
 
 def texto_inicio(preco: int) -> str:
