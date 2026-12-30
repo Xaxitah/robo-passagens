@@ -1,0 +1,82 @@
+name: Robô de passagens
+
+on:
+  schedule:
+    # Em UTC (Campo Grande + 4 h). Cada horário tem uma segunda chance 30 minutos depois.
+    - cron: "7,37 4,6,9,16,22 * * *" # 0h, 2h, 5h, 12h e 18h
+    - cron: "3,33 10 * * *" # resumo das 6h
+  workflow_dispatch:
+
+concurrency:
+  group: robo
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  robo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Testes
+        run: python -m unittest
+      - name: Robô
+        id: robo
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CONVERSA: ${{ secrets.TELEGRAM_CONVERSA }}
+        run: python -m robo
+      - name: Guardar os dados
+        id: guardar
+        # Mesmo se o robô cair no meio, o que ele já gravou não se perde.
+        if: ${{ !cancelled() && steps.robo.outcome != 'skipped' }}
+        run: |
+          mkdir -p dados
+          git add dados
+          if git diff --cached --quiet; then
+            echo "mudou=nao" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "robo-passagens"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "leitura"
+          for espera in 5 15 30; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+              echo "mudou=sim" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep "$espera"
+          done
+          exit 1
+      - name: Montar o painel
+        id: montar
+        if: ${{ !cancelled() && (steps.guardar.outputs.mudou == 'sim' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          mkdir -p site/dados
+          cp painel/* site/
+          for arquivo in historico.json teste.json; do
+            if [ -f "dados/$arquivo" ]; then cp "dados/$arquivo" site/dados/; fi
+          done
+      - uses: actions/configure-pages@v6
+        if: ${{ !cancelled() && steps.montar.outcome == 'success' }}
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !cancelled() && steps.montar.outcome == 'success' }}
+        with:
+          path: site
+      - name: Publicar o painel
+        id: publicar
+        if: ${{ !cancelled() && steps.montar.outcome == 'success' }}
+        uses: actions/deploy-pages@v5

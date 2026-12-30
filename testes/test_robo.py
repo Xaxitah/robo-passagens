@@ -107,6 +107,17 @@ class TesteRobo(unittest.TestCase):
         self.rodar("00:35")
         self.assertEqual((len(self.tg.enviadas), self.estado["fila"]), (1, []))
 
+    def test_queda_no_meio_do_envio_nao_perde_o_alerta(self):
+        self.rodar("00:07")
+        self.leitor.preco = 15900
+        original, self.tg.enviar = self.tg.enviar, lambda texto: 1 / 0
+        with self.assertRaises(ZeroDivisionError):
+            self.rodar("02:07")
+        self.tg.enviar = original
+        self.rodar("02:37")
+        self.assertEqual(len(self.leitor.buscas), 2)
+        self.assertIn("Boa opção", self.tg.enviadas[-1])
+
     def test_resumo_diz_o_que_faltou(self):
         for hora in ("12:07", "18:07"):
             self.rodar(hora, "2027-01-04")

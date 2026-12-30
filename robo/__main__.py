@@ -47,9 +47,15 @@ def _ler(agora: datetime, horario: int, leitor, chave: str) -> dict:
 def rodar(agora: datetime, pasta: Path, leitor, telegram, chave: str) -> None:
     leituras, estado = carregar(pasta)
 
-    def enviar(texto):
-        if estado["fila"] or not telegram.enviar(texto):
-            estado["fila"] = (estado["fila"] + [texto])[-FILA_MAXIMA:]
+    def avisar(texto):
+        estado["fila"] = (estado["fila"] + [texto])[-FILA_MAXIMA:]
+
+    def despachar():
+        """Grava antes de enviar: se algo cair no meio, o aviso repete, mas não se perde."""
+        gravar(pasta, leituras, estado)
+        while estado["fila"] and telegram.enviar(estado["fila"][0]):
+            estado["fila"].pop(0)
+        gravar(pasta, leituras, estado)
 
     comandos, estado["ultimo_comando"] = telegram.comandos(estado["ultimo_comando"])
     ordens = [c for c in comandos if c in ("/parar", "/ligar")]
@@ -57,17 +63,13 @@ def rodar(agora: datetime, pasta: Path, leitor, telegram, chave: str) -> None:
         estado["parado"] = not estado["parado"]
         if estado["parado"]:
             estado["fila"] = []
-        enviar("⏸️ Pronto, parei. Não faço mais leituras nem mando mensagens. Para voltar, mande /ligar."
+        avisar("⏸️ Pronto, parei. Não faço mais leituras nem mando mensagens. Para voltar, mande /ligar."
                if estado["parado"] else "▶️ Pronto, voltei a vigiar as passagens.")
     if estado["parado"]:
-        while estado["fila"] and telegram.enviar(estado["fila"][0]):
-            estado["fila"].pop(0)
-        gravar(pasta, leituras, estado)
+        despachar()
         print("parado a pedido")
         return
-
-    while estado["fila"] and telegram.enviar(estado["fila"][0]):
-        estado["fila"].pop(0)
+    despachar()
 
     horario = horario_devido(agora, leituras)
     if horario is not None:
@@ -79,25 +81,25 @@ def rodar(agora: datetime, pasta: Path, leitor, telegram, chave: str) -> None:
             leitura["alerta"] = True
         if preco is not None:
             estado["menor"] = min(preco, estado["menor"] or preco)
-        gravar(pasta, leituras, estado)
         if primeira:
-            enviar(regras.texto_inicio(preco))
+            avisar(regras.texto_inicio(preco))
         if achado:
-            enviar(regras.texto_alerta(achado["par"], achado["voo"], leitura["quando"]))
+            avisar(regras.texto_alerta(achado["par"], achado["voo"], leitura["quando"]))
+        despachar()
         print(f"leitura das {horario}h: {sum('voos' in p for p in leitura['pares'])} de {len(leitura['pares'])} buscas")
 
     if resumo_devido(agora, estado) and leituras:
-        enviar(regras.texto_resumo(leituras, agora))
+        avisar(regras.texto_resumo(leituras, agora))
         estado["resumo_em"] = agora.date().isoformat()
         print("resumo feito")
 
     if regras.teste_devido(leituras, agora, estado):
         texto = regras.texto_teste(leituras)
         escrever(pasta / "teste.json", {"texto": texto})
-        enviar("🌙 " + texto)
+        avisar("🌙 " + texto)
         estado["teste_enviado"] = True
 
-    gravar(pasta, leituras, estado)
+    despachar()
 
 
 def main() -> None:
